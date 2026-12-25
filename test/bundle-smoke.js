@@ -49,6 +49,19 @@ const benchHtml = fs.readFileSync(path.join(here, './bench/bench.html'), 'utf8')
 assert.ok(benchHtml.includes('../../dist/double.js'), 'bench.html loads dist/double.js');
 assert.ok(benchHtml.includes('./bench.js'), 'bench.html loads bench.js');
 
+// Every CDN script must resolve to a browser (UMD/IIFE) build. Package roots such as
+// `unpkg.com/bignumber.js` now redirect to CommonJS files that throw "Can't find variable: module".
+const cdnSrcs = [...benchHtml.matchAll(/<script src="(https:\/\/[^"]+)"/g)].map(m => m[1]);
+for (const src of cdnSrcs) {
+  assert.ok(!src.endsWith('.cjs'), `bench.html CDN script is not a CommonJS build: ${src}`);
+  if (src.includes('unpkg.com')) {
+    assert.ok(
+      /@\d+\.\d+\.\d+\//.test(src),
+      `bench.html pins a CDN version so a redirect cannot swap in a CJS build: ${src}`
+    );
+  }
+}
+
 const e2eHtml = fs.readFileSync(path.join(here, './e2e.html'), 'utf8');
 assert.ok(e2eHtml.includes('./test.js'), 'e2e.html loads ./test.js');
 
@@ -61,5 +74,15 @@ const buf = { width: 15, height: 10, data: new Uint8ClampedArray(15 * 10 * 4) };
 const target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15 };
 sandbox.mandelbrotSplitTest(sandbox.withDoubleJs, sandbox.withNumber, 200, target, buf, { i: 0, j: 0, id: 0 });
 assert.equal(buf.data[3], 255, 'bench.js mandelbrotSplitTest renders alpha channel');
+
+// The landing page must reach the demos with a relative URL: GitHub Pages serves it
+// from /double-js/, so an absolute "/test/..." redirect would 404.
+const landing = fs.readFileSync(path.join(here, '../index.html'), 'utf8');
+assert.ok(landing.includes('test/bench/bench.html'), 'index.html links the benchmark');
+assert.ok(!landing.includes('"/test/'), 'index.html redirect is relative, not root-absolute');
+
+// Pages publishes a staged copy of the repo, so every page must be reachable from it.
+const pagesWorkflow = fs.readFileSync(path.join(here, '../.github/workflows/pages.yml'), 'utf8');
+assert.ok(pagesWorkflow.includes('cp -r dist test _site/'), 'pages workflow publishes dist/ and test/');
 
 console.log('# ESM, Browser IIFE, Benchmark, and TypeScript declaration smoke tests passed');

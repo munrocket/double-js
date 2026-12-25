@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Benchmark</title>
-  <link rel="icon" href="data:;base64,iVBORwOKGO=" />
+  <link rel="icon" href="data:," />
   <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
 </head>
 <body>
@@ -19,7 +19,7 @@
   <div class="bench-popup" style="display: none; font-family: 'Open Sans', sans; padding-top: 10px">
     All libraries in benchmark spending 1000 milliseconds and setted to precision with 31 decimal digits. <br>
     To increase Big.js and BigNumber.js performance .round(31) and .dp(31) is used. <br>
-    Fraction.js/Math.js simply can't hold repetitive calculations and you shouldn't use it for calculations right now.
+    Libraries whose CDN script fails to load are skipped instead of breaking the page.
   </div>
   <div style="padding-top: 10px">
     <canvas id="withDoubleJs" width="15" height="10"></canvas>
@@ -27,16 +27,15 @@
     <canvas id="withBigNumberJs" width="15" height="10"></canvas>
     <canvas id="withBigJs" width="15" height="10"></canvas>
     <canvas id="withBigFloat32" width="15" height="10"></canvas>
-    <canvas id="withFractionJs" width="15" height="10"></canvas>
   </div>
 </body>
 <script src="https://www.gstatic.com/charts/loader.js"></script>
 
 <script src="../../dist/double.js"></script>
-<script src="https://unpkg.com/decimal.js"></script>
-<script src="https://unpkg.com/bignumber.js/dist/bignumber.js"></script>
-<script src="https://unpkg.com/big.js"></script>
-<script src="https://unpkg.com/bigfloat/dist/umd/index.js"></script>
+<script src="https://unpkg.com/decimal.js@10.6.0/decimal.js"></script>
+<script src="https://unpkg.com/bignumber.js@11.1.5/dist/bignumber.js"></script>
+<script src="https://unpkg.com/big.js@7.0.1/big.js"></script>
+<script src="https://unpkg.com/bigfloat@0.1.1/dist/umd/index.js"></script>
 
 <script src="./bench.js"></script>
 </html>
