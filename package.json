@@ -1,47 +1,46 @@
 {
   "name": "double.js",
-  "version": "1.1.4",
-  "description": "Emulated float128 or double-double arithmetic. A floating point expansion with 31 accurate decimal digits.",
-  "main": "dist/double.js",
+  "version": "2.0.0",
+  "description": "Zero-allocation 106-bit IEEE-754 double-double arithmetic and math (~31.9 decimal digits).",
+  "type": "module",
+  "main": "dist/double.esm.js",
   "module": "dist/double.esm.js",
+  "unpkg": "dist/double.js",
+  "jsdelivr": "dist/double.js",
+  "types": "dist/double.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/double.d.ts",
+      "import": "./dist/double.esm.js",
+      "default": "./dist/double.esm.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "start": "servez -S",
     "watch": "onchange 'src/*.ts' -- npm run build",
-    "build": "npm run build-esm && npm run build-browser && npm run build-wasm",
-    "build-esm": "esbuild ./src/double.ts --outfile=./dist/double.esm.js",
-    "build-browser": "esbuild ./src/double.ts --bundle --outfile=./dist/double.js",
-    "build-wasm": "asc --extension=.as test/bench/bench.as wasm/double.as -b test/bench/bench.wasm -O3",
-    "test": "node -r esm ./test/test.js",
-    "ci": "npm run start & sleep 3 && npm run e2e && npm run cov",
-    "e2e": "node --experimental-modules --no-warnings ./test/e2e.mjs",
-    "cov": "sed -i 's/.nyc_output\\/js/dist/g' .nyc_output/out.json && nyc report --reporter=lcov"
+    "build": "npm run build-esm && npm run build-browser && npm run build-types",
+    "build-esm": "esbuild ./src/double.ts --bundle --format=esm --outfile=./dist/double.esm.js",
+    "build-browser": "esbuild ./src/double.ts --bundle --format=iife --global-name=DoubleJS --footer:js=\"if(typeof globalThis!=='undefined'){globalThis.Double=DoubleJS.Double;globalThis.DoubleJS=DoubleJS;}\" --outfile=./dist/double.js",
+    "build-types": "tsc -p tsconfig.json",
+    "test": "npm run build && node ./test/test.js && node ./test/bundle-smoke.js",
+    "e2e": "node ./test/e2e.mjs",
+    "ci": "npm test"
   },
   "devDependencies": {
-    "assemblyscript": "0.19.23",
     "esbuild": "^0.25.0",
-    "esm": "^3.2.25",
-    "nyc": "^15.1.0",
     "onchange": "^7.1.0",
-    "puppeteer": "14.4.1",
-    "puppeteer-to-istanbul": "^1.4.0",
-    "servez": "^1.10.0",
-    "zora": "^5.0.0"
-  },
-  "eslintIgnore": [
-    "dist",
-    "test"
-  ],
-  "babel": {
-    "presets": [
-      "@babel/preset-env"
-    ]
+    "servez": "^1.11.0",
+    "typescript": "^5.8.2",
+    "zora": "^5.1.0"
   },
   "keywords": [
     "double-double",
     "doubledouble",
     "float128",
-    "quadruple",
-    "qd",
     "bigfloat",
     "precision",
     "arbitrary",
@@ -52,6 +51,10 @@
     "type": "git",
     "url": "git+https://github.com/munrocket/double.js.git"
   },
+  "bugs": {
+    "url": "https://github.com/munrocket/double.js/issues"
+  },
+  "homepage": "https://github.com/munrocket/double.js#readme",
   "author": "munrocket",
   "license": "MIT"
 }

@@ -2,9 +2,9 @@ coverage
 docs
 node_modules
 test
+index.html
+tsconfig.json
+.github
 .gitignore
 .npmignore
-.babelrc
-.renovaterc
-.travis.yml
 package-lock.json

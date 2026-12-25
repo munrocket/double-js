@@ -1,74 +1,50 @@
 /* initialization */
 
-let wasm;
 window.onload = function() {
-
   // set params
   let maxIter = 1000;
-  let target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15};
+  let target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15 };
 
-  // load wasm
-  let imports = { env: { abort() { console.error("abort called");}}};
-  fetch('../bench/bench.wasm').then(response =>
-    response.arrayBuffer()
-  ).then(bytes => WebAssembly.instantiate(bytes, imports)).then(results => {
-    wasm = results.instance.exports;
-    let el = [2.718281828459045, 1.4456468917292502e-16, 0.6931471805599453, 2.319046813846299e-17];
-    console.log('wasm loaded, test=' + wasm.test(...el));
-  }).catch(() => {
-    wasm = { mandelbrot: () => 1 };
-    console.log('wasm not supported or some error!');
-  }).finally(() => {
+  document.getElementById('title').innerHTML = 'Drawing split test...';
+  setTimeout(() => {
+    drawSplitTest(withDoubleJs, withNumber, maxIter, target);
+    document.getElementById('title').innerHTML = 'Benchmarking...';
 
-    document.getElementById('title').innerHTML = 'Drawing split test...';
-    // draw split test
     setTimeout(() => {
-      drawSplitTest(withDoubleJs, withNumber, maxIter, target);
-      document.getElementById('title').innerHTML = 'Benchmarking...';
+      // set equal precision and params
+      Big.DP = 31;
+      Decimal.set({ precision: 31 });
+      BigNumber.set({ DECIMAL_PLACES: 31 });
 
-      setTimeout(() => {
+      // benchmark
+      let popups = document.getElementsByClassName('bench-popup');
+      popups[0].style.display = 'block';
+      let now = () => (typeof performance !== 'undefined') ? performance.now() : Date.now();
+      let calculators = [
+        withDoubleJs,
+        withBigNumberJs,
+        withDecimalJs,
+        withBigJs,
+        withBigFloat32,
+      ];
+      calculators.forEach(calculator => {
+        let start = now();
+        let end = start;
+        let counter = 0;
+        while (end < start + 1000) {
+          counter++;
+          draw(calculator, maxIter, target);
+          end = now();
+        }
+        calculator.benchmark = (end - start) / counter;
+      });
 
-        // set equal precision and params
-        Big.DP = 31;
-        Decimal.set({ precision: 31 });
-        BigNumber.set({ DECIMAL_PLACES: 31 });
-  
-        // benchmark
-        let popups = document.getElementsByClassName('bench-popup');
-        popups[0].style.display = 'block';
-        let now = () => (typeof performance != 'undefined') ? performance.now() : Date.now();
-        let calculators = [
-          withDoubleJs,
-          //withDoubleJs_Ver01, 
-          //withDoubleJs_Wasm,
-          withBigNumberJs,
-          withDecimalJs,
-          withBigJs,
-          withBigFloat32,
-          //withFractionJs //completely broken thing
-          //withBigFloat53 //broken for some reason
-        ];
-        calculators.forEach(calculator => {
-          let start = now();
-          let end = start;
-          let counter = 0;
-          while (end < start + 1000) {
-            counter++;
-            draw(calculator, maxIter, target);
-            end = now();
-          };
-          calculator.benchmark = (end - start) / counter;
-        });
-  
-        // draw charts
-        drawCharts(calculators);
-        document.getElementById('title').innerHTML = 'Split test and benchmark';
-  
-      }, 10);
-
+      // draw charts
+      drawCharts(calculators);
+      document.getElementById('title').innerHTML = 'Split test and benchmark';
     }, 10);
-  });
-}
+  }, 10);
+};
 
 /* different calculators */
 
@@ -85,58 +61,27 @@ function withNumber(maxIter, target, buffer, pixel) {
     yy = y * y;
     xy = x * y;
   }
-  colorizer(maxIter, iter - 1, buffer, pixel)
+  colorizer(maxIter, iter - 1, buffer, pixel);
 }
+
+const _zx = new Double();
+const _zy = new Double();
+const _cx = new Double();
+const _cy = new Double();
+const _tmp = new Double();
 
 function withDoubleJs(maxIter, target, buffer, pixel) {
-  let D = Double;
+  const D = Double;
   let iter = 0;
-  let x = D.Zero, y = D.Zero;
-  let xx = D.Zero, xy = D.Zero, yy = D.Zero;
-  let tx = new D(target.x), ty = new D(target.y);
-  let tdx = new D(target.dx), tdy = new D(target.dy);
-  let cx = tx.sub(tdx).add(tdx.mul(new D(2 * pixel.i)).div(new D(buffer.width)));
-  let cy = ty.add(tdy).sub(tdy.mul(new D(2 * pixel.j)).div(new D(buffer.height)));
-  while (iter++ < maxIter && xx.add(yy).lt(4)) {
-    x = xx.sub(yy).add(cx);
-    y = xy.add(xy).add(cy);
-    xx = x.sqr();
-    yy = y.sqr();
-    xy = x.mul(y);
+  _zx.set(0.0, 0.0);
+  _zy.set(0.0, 0.0);
+  _tmp.set(target.dx, 0.0).mulNumber(2 * pixel.i).divNumber(buffer.width);
+  _cx.set(target.x, 0.0).subNumber(target.dx).add(_tmp);
+  _tmp.set(target.dy, 0.0).mulNumber(2 * pixel.j).divNumber(buffer.height);
+  _cy.set(target.y, 0.0).addNumber(target.dy).sub(_tmp);
+  while (iter++ < maxIter && (_zx.hi * _zx.hi + _zy.hi * _zy.hi) < 4.0) {
+    D.csqrAdd(_zx, _zy, _cx, _cy);
   }
-  colorizer(maxIter, iter - 1, buffer, pixel);
-}
-
-function withDoubleJs_Ver01(maxIter, target, buffer, pixel) {
-  let D = D01;
-  let iter = 0;
-  let x = D.Zero, y = D.Zero;
-  let xx = D.Zero, xy = D.Zero, yy = D.Zero;
-  let tx = new D(target.x), ty = new D(target.y);
-  let tdx = new D(target.dx), tdy = new D(target.dy);
-  let cx = tx.sub(tdx).add(tdx.mul(2 * pixel.i).div(buffer.width));
-  let cy = ty.add(tdy).sub(tdy.mul(2 * pixel.j).div(buffer.height));
-  while (iter++ < maxIter && xx.add(yy).lt(4)) {
-    x = xx.sub(yy).add(cx);
-    y = xy.add(xy).add(cy);
-    xx = x.sqr();
-    yy = y.sqr();
-    xy = x.mul(y);
-  }
-  colorizer(maxIter, iter - 1, buffer, pixel);
-}
-
-function withDoubleJs_Wasm(maxIter, target, buffer, pixel) {
-  let iter = wasm.mandelbrot(
-    maxIter,
-    buffer.width,
-    buffer.height,
-    target.x,
-    target.y,
-    target.dx,
-    target.dy,
-    pixel.i,
-    pixel.j);
   colorizer(maxIter, iter - 1, buffer, pixel);
 }
 
@@ -174,7 +119,7 @@ function withBigNumberJs(maxIter, target, buffer, pixel) {
     yy = y.times(y).dp(31);
     xy = x.times(y).dp(31);
   }
-  colorizer(maxIter, iter - 1, buffer, pixel); 
+  colorizer(maxIter, iter - 1, buffer, pixel);
 }
 
 function withBigJs(maxIter, target, buffer, pixel) {
@@ -192,7 +137,7 @@ function withBigJs(maxIter, target, buffer, pixel) {
     yy = y.mul(y).round(31);
     xy = x.mul(y).round(31);
   }
-  colorizer(maxIter, iter - 1, buffer, pixel); 
+  colorizer(maxIter, iter - 1, buffer, pixel);
 }
 
 function withBigFloat32(maxIter, target, buffer, pixel) {
@@ -202,8 +147,8 @@ function withBigFloat32(maxIter, target, buffer, pixel) {
   let xx = new BF(0), xy = new BF(0), yy = new BF(0);
   let tx = new BF(target.x), ty = new BF(target.y);
   let tdx = new BF(target.dx), tdy = new BF(target.dy);
-  let cx = tx.sub(tdx).add(tdx.mul(2 * pixel.i).mul(1/buffer.width)).round(31);
-  let cy = ty.add(tdy).sub(tdy.mul(2 * pixel.j).mul(1/buffer.height)).round(31);
+  let cx = tx.sub(tdx).add(tdx.mul(2 * pixel.i).mul(1 / buffer.width)).round(31);
+  let cy = ty.add(tdy).sub(tdy.mul(2 * pixel.j).mul(1 / buffer.height)).round(31);
   while (iter++ < maxIter && xx.add(yy).cmp(4) < 0) {
     x = xx.sub(yy).add(cx);
     y = xy.add(xy).add(cy);
@@ -235,7 +180,7 @@ function withFractionJs(maxIter, target, buffer, pixel) {
 /* mandelbrot drawing */
 
 function colorizer(maxIter, iter, buffer, pixel) {
-  color = (iter == maxIter) ? 0 : 256 * (maxIter - (iter * 25) % maxIter) / maxIter;
+  let color = (iter === maxIter) ? 0 : 256 * (maxIter - (iter * 25) % maxIter) / maxIter;
   buffer.data[pixel.id++] = color;
   buffer.data[pixel.id++] = color;
   buffer.data[pixel.id++] = color;
@@ -271,14 +216,14 @@ function draw(calculator, maxIter, target) {
 }
 
 function drawSplitTest(calc1, calc2, maxIter, target) {
-  let canvas = document.getElementById("split-test");
+  let canvas = document.getElementById('split-test');
   let ctx = canvas.getContext('2d');
   let pixel = { i: 0, j: 0, id: 0 };
   let buffer = ctx.createImageData(canvas.width, canvas.height);
   mandelbrotSplitTest(calc1, calc2, maxIter, target, buffer, pixel);
   ctx.putImageData(buffer, 0, 0);
   ctx.beginPath();
-  ctx.moveTo(0,0);
+  ctx.moveTo(0, 0);
   ctx.lineTo(buffer.width, buffer.height);
   ctx.stroke();
   ctx.font = 'bold 12px Open Sans';
@@ -290,16 +235,16 @@ function drawSplitTest(calc1, calc2, maxIter, target) {
 /* chart drawing */
 
 function drawCharts(calculators) {
-  google.charts.load('current', {'packages':['bar']});
+  google.charts.load('current', { packages: ['bar'] });
   google.charts.setOnLoadCallback(drawChart);
   function drawChart() {
     let array = [['', 'ms']];
-    calculators.forEach(calc => array.push([ calc.name.slice(4), calc.benchmark]));
+    calculators.forEach(calc => array.push([calc.name.slice(4), calc.benchmark]));
     let data = google.visualization.arrayToDataTable(array);
     let options = { bars: 'horizontal' };
     let chart = new google.charts.Bar(document.getElementById('bar-chart'));
     chart.draw(data, google.charts.Bar.convertOptions(options));
-  };
+  }
 
   document.getElementById('title').innerHTML = 'Split test and benchmark';
 }
