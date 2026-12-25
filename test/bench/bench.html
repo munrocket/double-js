@@ -10,6 +10,9 @@
 </head>
 <body>
   <h1 id="title">Loading libraries...</h1>
+  <div id="stale" style="display: none; font-family: 'Open Sans', sans; padding: 8px 0; color: #b00">
+    This page is out of date (an older cached copy). <a href="./bench.html?reload=1">Reload the benchmark</a> to fetch the current version.
+  </div>
   <div style="display: flex; justify-content: left; align-items: center; height: 200px;">
     <div style="width: 400px; align-content: center;">
       <canvas id="split-test" style="width: 400px; height: 200px;"></canvas>
@@ -38,4 +41,14 @@
 <script src="https://unpkg.com/bigfloat@0.1.1/dist/umd/index.js"></script>
 
 <script src="./bench.js"></script>
+<script>
+  // GitHub Pages caches assets for 10 minutes, so a fresh page can pair with a stale
+  // bundle. dist/double.js v1 did not assign any global, which shows up as
+  // "Can't find variable: Double"; point at a reload instead of a bare stack trace.
+  if (typeof Double === 'undefined') {
+    document.getElementById('title').textContent = 'Benchmark unavailable';
+    document.getElementById('stale').style.display = 'block';
+    console.error('dist/double.js is out of date: global `Double` is missing');
+  }
+</script>
 </html>

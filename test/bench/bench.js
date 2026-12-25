@@ -5,6 +5,18 @@ window.onload = function() {
   let maxIter = 1000;
   let target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15 };
 
+  // A stale cached bench.js can be paired with a fresh bench.html (or vice versa),
+  // which surfaces as "Can't find variable: Double". Say so instead of throwing.
+  const missing = ['Double', 'withDoubleJs', 'mandelbrotSplitTest'].filter(
+    (name) => typeof globalThis[name] === 'undefined'
+  );
+  if (missing.length > 0) {
+    document.getElementById('title').textContent = 'Benchmark unavailable';
+    document.getElementById('stale').style.display = 'block';
+    console.error('bench.js is out of date: missing ' + missing.join(', '));
+    return;
+  }
+
   // A CDN script that failed to load must not take the whole page down.
   const loaded = (name) => {
     if (typeof globalThis[name] !== 'undefined') return true;

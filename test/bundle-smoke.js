@@ -70,6 +70,18 @@ vm.runInNewContext(benchCode, sandbox);
 assert.equal(typeof sandbox.withDoubleJs, 'function', 'bench.js defines withDoubleJs');
 assert.equal(typeof sandbox.mandelbrotSplitTest, 'function', 'bench.js defines mandelbrotSplitTest');
 
+// GitHub Pages caches for 10 minutes, so a page can pair with a stale bundle. Both files
+// must detect that and show a reload hint rather than throwing a bare ReferenceError.
+assert.ok(
+  benchHtml.includes("typeof Double === 'undefined'"),
+  'bench.html detects a stale dist/double.js that assigns no global'
+);
+assert.ok(
+  benchCode.includes('bench.js is out of date'),
+  'bench.js detects a stale copy missing the globals it needs'
+);
+assert.ok(benchHtml.includes('id="stale"'), 'bench.html renders the stale-cache hint');
+
 const buf = { width: 15, height: 10, data: new Uint8ClampedArray(15 * 10 * 4) };
 const target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15 };
 sandbox.mandelbrotSplitTest(sandbox.withDoubleJs, sandbox.withNumber, 200, target, buf, { i: 0, j: 0, id: 0 });
