@@ -5,6 +5,14 @@ window.onload = function() {
   let maxIter = 1000;
   let target = { x: -1.7490863748149415, y: -1e-25, dx: 3e-15, dy: 2e-15 };
 
+  // A CDN script that failed to load must not take the whole page down.
+  const loaded = (name) => {
+    if (typeof globalThis[name] !== 'undefined') return true;
+    console.warn(name + ' failed to load, skipping it');
+    return false;
+  };
+  const hasBigFloat = typeof bigfloat !== 'undefined';
+
   document.getElementById('title').innerHTML = 'Drawing split test...';
   setTimeout(() => {
     drawSplitTest(withDoubleJs, withNumber, maxIter, target);
@@ -12,21 +20,21 @@ window.onload = function() {
 
     setTimeout(() => {
       // set equal precision and params
-      Big.DP = 31;
-      Decimal.set({ precision: 31 });
-      BigNumber.set({ DECIMAL_PLACES: 31 });
+      if (typeof Big !== 'undefined') Big.DP = 31;
+      if (typeof Decimal !== 'undefined') Decimal.set({ precision: 31 });
+      if (typeof BigNumber !== 'undefined') BigNumber.set({ DECIMAL_PLACES: 31 });
 
       // benchmark
       let popups = document.getElementsByClassName('bench-popup');
       popups[0].style.display = 'block';
       let now = () => (typeof performance !== 'undefined') ? performance.now() : Date.now();
-      let calculators = [
-        withDoubleJs,
-        withBigNumberJs,
-        withDecimalJs,
-        withBigJs,
-        withBigFloat32,
-      ];
+      let calculators = [withDoubleJs];
+      if (loaded('BigNumber')) calculators.push(withBigNumberJs);
+      if (loaded('Decimal')) calculators.push(withDecimalJs);
+      if (loaded('Big')) calculators.push(withBigJs);
+      if (hasBigFloat) calculators.push(withBigFloat32);
+      else console.warn('bigfloat failed to load, skipping it');
+
       calculators.forEach(calculator => {
         let start = now();
         let end = start;
@@ -121,7 +129,6 @@ function withBigNumberJs(maxIter, target, buffer, pixel) {
   }
   colorizer(maxIter, iter - 1, buffer, pixel);
 }
-
 function withBigJs(maxIter, target, buffer, pixel) {
   let iter = 0;
   let x = new Big(0), y = new Big(0);
@@ -155,24 +162,6 @@ function withBigFloat32(maxIter, target, buffer, pixel) {
     xx = x.mul(x).round(31);
     yy = y.mul(y).round(31);
     xy = x.mul(y).round(31);
-  }
-  colorizer(maxIter, iter - 1, buffer, pixel);
-}
-
-function withFractionJs(maxIter, target, buffer, pixel) {
-  let iter = 0;
-  let x = new Fraction(0), y = new Fraction(0);
-  let xx = new Fraction(0), xy = new Fraction(0), yy = new Fraction(0);
-  let tx = new Fraction(target.x), ty = new Fraction(target.y);
-  let tdx = new Fraction(target.dx), tdy = new Fraction(target.dy);
-  let cx = tx.sub(tdx).add(tdx.mul(2 * pixel.i).div(buffer.width));
-  let cy = ty.add(tdy).sub(tdy.mul(2 * pixel.j).div(buffer.height));
-  while (iter++ < maxIter && xx.add(yy).compare(4) < 0) {
-    x = xx.sub(yy).add(cx);
-    y = xy.add(xy).add(cy);
-    xx = x.mul(x);
-    yy = y.mul(y);
-    xy = x.mul(y);
   }
   colorizer(maxIter, iter - 1, buffer, pixel);
 }
