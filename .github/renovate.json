@@ -1,6 +1,18 @@
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "every 3 months on the first day of the month"
+  ],
+  "extends": ["config:recommended"],
+  "schedule": ["* * 1 */3 *"],
   "automerge": true,
   "automergeType": "branch",
   "bumpVersion": "patch",
-  "schedule": ["on sunday"]
+  "packageRules": [
+    {
+      "description": "Major updates break builds (rollup 1.x, typescript 3.x); always review them in a PR.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ]
 }
