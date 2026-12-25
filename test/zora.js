@@ -1,12 +1,23 @@
 // Dual Node + Browser zora test harness.
-// Loads zora from node_modules in Node and from jsDelivr CDN in browsers (e.g. GitHub Pages).
+// Node loads the installed `zora` (>= 6), which uses Promise.withResolvers (Node >= 22),
+// so it is shimmed below to keep older runtimes working.
+// Browsers load zora 5.x from jsDelivr: zora 6's ESM build imports `node:util`, which
+// cannot be resolved in a browser.
 
-const ZORA_VERSION = '5.1.0';
+if (typeof Promise.withResolvers !== 'function') {
+  Promise.withResolvers = function withResolvers() {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  };
+}
+
+const ZORA_BROWSER_VERSION = '5.2.0';
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 
 const { createHarness, createTAPReporter } = await import(
   isBrowser
-    ? `https://cdn.jsdelivr.net/npm/zora@${ZORA_VERSION}/dist/index.js`
+    ? `https://cdn.jsdelivr.net/npm/zora@${ZORA_BROWSER_VERSION}/dist/index.js`
     : 'zora'
 );
 
