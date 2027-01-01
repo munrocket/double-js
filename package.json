@@ -1,6 +1,6 @@
 {
   "name": "double.js",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Zero-allocation 106-bit IEEE-754 double-double arithmetic and math (~31.9 decimal digits).",
   "type": "module",
   "main": "dist/double.esm.js",
@@ -34,7 +34,7 @@
     "esbuild": "^0.28.0",
     "onchange": "^7.1.0",
     "servez": "^2.0.0",
-    "typescript": "^5.8.2",
+    "typescript": "^7.0.0",
     "zora": "^6.0.0"
   },
   "keywords": [
